@@ -15,6 +15,16 @@ async def list_artists(
     return items, total
 
 
+async def list_with_movement(session: AsyncSession) -> list[Artist]:
+    """Every artist tagged with a movement, oldest first (movements page)."""
+    stmt = (
+        select(Artist)
+        .where(Artist.movement.is_not(None))
+        .order_by(Artist.birth_year.asc().nulls_last(), Artist.name)
+    )
+    return list((await session.execute(stmt)).scalars().all())
+
+
 async def get_by_slug(session: AsyncSession, slug: str) -> Artist | None:
     """`artist.slug` is unique."""
     stmt = select(Artist).where(Artist.slug == slug)

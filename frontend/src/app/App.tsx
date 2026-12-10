@@ -7,7 +7,7 @@ import { TopNav } from '@/components/TopNav';
 /** Routes that take the full viewport (edge-to-edge, no footer below). */
 const FULL_BLEED_ROUTES = ['/map', '/login', '/register'];
 /** Routes that span the full width (they lay out their own sections) but keep the footer. */
-const FULL_WIDTH_ROUTES = ['/'];
+const FULL_WIDTH_ROUTES = ['/', '/movements'];
 
 export function App() {
   const { pathname } = useLocation();

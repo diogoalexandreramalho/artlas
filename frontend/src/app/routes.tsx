@@ -6,6 +6,7 @@ import { HomeScreen } from '@/features/home/HomeScreen';
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
 import { SearchResultsPage } from '@/features/search/SearchResultsPage';
 import { MapPage } from '@/features/map/MapPage';
+import { MovementsPage } from '@/features/movements/MovementsPage';
 import { WishlistPage } from '@/features/wishlist/WishlistPage';
 import { ArtworkDetailPage } from '@/features/artwork/ArtworkDetailPage';
 import { ArtistDetailPage } from '@/features/artist/ArtistDetailPage';
@@ -17,6 +18,7 @@ export function AppRoutes() {
       <Route path="/" element={<HomeScreen />} />
       <Route path="/search" element={<SearchResultsPage />} />
       <Route path="/map" element={<MapPage />} />
+      <Route path="/movements" element={<MovementsPage />} />
       <Route path="/artworks/:slug" element={<ArtworkDetailPage />} />
       <Route path="/artists/:slug" element={<ArtistDetailPage />} />
       <Route path="/museums/:slug" element={<MuseumDetailPage />} />
