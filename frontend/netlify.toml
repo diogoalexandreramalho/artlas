@@ -10,8 +10,8 @@
   command = "npm run build"
 
 [build.environment]
-  # Pin Node so Netlify doesn't drift between deploys.
-  NODE_VERSION = "20"
+  # Keep in sync with /.nvmrc (used by CI). Node 20 reached end of life in April 2026.
+  NODE_VERSION = "24"
 
 # SPA fallback: any unmatched path serves the built index.html.
 [[redirects]]

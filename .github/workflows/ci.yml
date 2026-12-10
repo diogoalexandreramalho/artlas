@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Settings require a >=32-char key at import time (alembic, app import).
+      JWT_SECRET_KEY: ci-only-secret-key-that-is-at-least-32-chars
+      DATABASE_URL: postgresql+asyncpg://artlas:artlas@localhost:5432/artlas
+      SYNC_DATABASE_URL: postgresql+psycopg://artlas:artlas@localhost:5432/artlas
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: artlas
+          POSTGRES_PASSWORD: artlas
+          POSTGRES_DB: artlas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U artlas -d artlas"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      # Migrations run against a real Postgres, same as Render does on deploy.
+      - run: uv run alembic upgrade head
+      # tests/test_auth.py is a known-broken placeholder (see CLAUDE.md);
+      # widen to the full suite once integration tests land.
+      - run: uv run pytest tests/unit
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      # No frontend tests yet; add `npm test -- --run` when the first one lands.
+      - run: npm run build
