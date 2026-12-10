@@ -14,9 +14,7 @@ async def register_user(session: AsyncSession, *, email: str, password: str) -> 
     existing = await user_repo.get_by_email(session, email)
     if existing is not None:
         raise ConflictError("A user with this email already exists.")
-    user = await user_repo.create(
-        session, email=email, password_hash=hash_password(password)
-    )
+    user = await user_repo.create(session, email=email, password_hash=hash_password(password))
     await session.commit()
     await session.refresh(user)
     return user

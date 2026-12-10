@@ -42,10 +42,5 @@ async def search_artists(session: AsyncSession, *, q: str, limit: int) -> list[A
     threshold. Ranks by `word_similarity(q, name)` so closer matches surface first.
     """
     score = func.word_similarity(q, Artist.name)
-    stmt = (
-        select(Artist)
-        .where(Artist.name.op("%>")(q))
-        .order_by(score.desc())
-        .limit(limit)
-    )
+    stmt = select(Artist).where(Artist.name.op("%>")(q)).order_by(score.desc()).limit(limit)
     return list((await session.execute(stmt)).scalars().all())
