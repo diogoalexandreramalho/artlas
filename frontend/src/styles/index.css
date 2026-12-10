@@ -332,6 +332,71 @@ body {
     }
   }
 
+  /* ── Map B: floating panels, chips, controls, markers ────────────────── */
+  .map-panel {
+    @apply rounded-2xl bg-white;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
+  }
+  .map-label {
+    @apply text-kicker font-semibold uppercase text-ink-3;
+    letter-spacing: 0.06em;
+  }
+  .map-chip {
+    @apply inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill border border-line bg-white px-3.5 text-[13px] font-medium text-ink;
+  }
+  .map-chip.on {
+    @apply border-accent bg-accent text-on-accent;
+  }
+  /* Dark control stack (fit / zoom / reset). */
+  .map-ctrl {
+    @apply flex flex-col overflow-hidden rounded-xl;
+    background: #1c1d22;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  }
+  .map-ctrl button {
+    @apply flex h-10 w-10 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-lg text-white;
+  }
+  .map-ctrl button + button {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .map-ctrl button:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  /* Hovered marker floats above its neighbours so its card isn't covered. */
+  .maplibregl-marker:hover {
+    z-index: 10;
+  }
+  .map-pin {
+    @apply relative;
+  }
+  .map-pin-dot {
+    @apply flex cursor-pointer items-center justify-center rounded-full border-2 border-white bg-accent p-0 text-meta font-semibold text-on-accent;
+    line-height: 1.1;
+    box-shadow: 0 2px 6px rgba(13, 58, 228, 0.35);
+    transition: transform 0.15s;
+  }
+  .map-pin-dot.selected {
+    box-shadow: 0 0 0 3px #1c1d22;
+  }
+  .map-pin-dot:hover {
+    transform: scale(1.08);
+  }
+  .map-pin-card {
+    @apply pointer-events-none absolute flex w-[250px] items-center gap-2.5 rounded-xl bg-white p-2.5 text-left;
+    left: 50%;
+    bottom: calc(100% + 10px);
+    translate: -50% 4px;
+    opacity: 0;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    transition:
+      opacity 0.15s,
+      translate 0.15s;
+  }
+  .map-pin:hover .map-pin-card {
+    opacity: 1;
+    translate: -50% 0;
+  }
+
   /* ── Movements: timeline cards + pill chips ─────────────────────────── */
   .mv-card {
     @apply cursor-pointer border-0 bg-transparent p-0;

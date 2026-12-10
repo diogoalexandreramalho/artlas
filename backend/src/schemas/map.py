@@ -29,11 +29,3 @@ class MapMuseumResult(MuseumRead):
 
 class MapResponse(BaseModel):
     museums: list[MapMuseumResult]
-
-
-class MapFilters(BaseModel):
-    """Distinct values to populate the map's filter dropdowns."""
-
-    cities: list[str]
-    countries: list[str]
-    movements: list[str]

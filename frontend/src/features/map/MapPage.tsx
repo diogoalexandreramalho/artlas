@@ -1,426 +1,466 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ChangeEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import Map, { Marker, NavigationControl } from 'react-map-gl/maplibre';
+import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import Map, { Layer, Marker, Source } from 'react-map-gl/maplibre';
 import type { MapRef } from 'react-map-gl/maplibre';
+import { LngLatBounds } from 'maplibre-gl';
 
-import { ApiError, request } from '@/lib/api';
-import { Icon } from '@/components/Icon';
-import { SmartImg } from '@/components/SmartImg';
-import { useAuth } from '@/features/auth/AuthContext';
-import { countryFillStyle } from '@/features/map/mapStyle';
-import type {
-  MapArtwork,
-  MapFilters,
-  MapMuseumResult,
-  MapResponse,
-} from '@/features/map/types';
-import type { WishlistItem } from '@/features/wishlist/types';
+import { request } from '@/lib/api';
+import { cssVar } from '@/lib/tokens';
+import { groupByCity, nearestNeighbourRoute } from '@/features/map/geo';
+import { MapMarker } from '@/features/map/MapMarker';
+import type { Mode, ResultGroup } from '@/features/map/MapSidebar';
+import { MapSidebar } from '@/features/map/MapSidebar';
+import { MuseumPanel } from '@/features/map/MuseumPanel';
+import type { MapMuseum, MapResponse, Spotlight } from '@/features/map/types';
+import { useWishlist } from '@/features/wishlist/useWishlist';
 
-const INITIAL_VIEW = { longitude: 10, latitude: 45, zoom: 3.2 };
-const FILTER_KEYS = ['q', 'city', 'country', 'movement'] as const;
-type FilterKey = (typeof FILTER_KEYS)[number];
+/** Light, quiet basemap so the accent markers carry the page (Artlas Design → Map B). */
+const BASEMAP = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
+const HOME_VIEW = { longitude: 4, latitude: 46, zoom: 3.4 };
+/** Below this zoom, museums merge into one bubble per city. */
+const CLUSTER_ZOOM = 5.5;
+const SIDEBAR_W = 420;
+const PANEL_W = 440;
 
+/** Map B: city clusters → museums, hover cards, a spotlight from search, and
+ * "My favourites" trip mode with a walking route per city.
+ *
+ * URL: `?museum=<wikidata_id>` opens a museum; `?trip=1&city=Paris` opens the
+ * trip planner on that city; `?city=Paris` alone frames the city. */
 export function MapPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [params] = useSearchParams();
   const mapRef = useRef<MapRef>(null);
-  const mapStyle = useMemo(countryFillStyle, []);
-  const [bbox, setBbox] = useState<string | null>(null);
+  const { user, items, isSaved } = useWishlist();
+
+  const [ready, setReady] = useState(false);
+  const [clustered, setClustered] = useState(HOME_VIEW.zoom < CLUSTER_ZOOM);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [query, setQuery] = useState('');
+  const [mode, setMode] = useState<Mode>(params.get('trip') ? 'trip' : 'all');
+  const [spot, setSpot] = useState<Spotlight | null>(null);
+  const [tripCity, setTripCity] = useState<string | null>(null);
 
-  const filters = useMemo(
+  // Whole catalogue in one go: small today, and search + clustering run
+  // client-side on it. Revisit (bbox paging) once the Wikidata ETL lands.
+  const data = useQuery<MapResponse>({
+    queryKey: ['map', 'artworks', 'world'],
+    queryFn: () => request<MapResponse>('/map/artworks?bbox=-180,-90,180,90', { auth: false }),
+  });
+
+  const museums: MapMuseum[] = useMemo(
     () =>
-      Object.fromEntries(
-        FILTER_KEYS.map((k) => [k, searchParams.get(k) ?? '']),
-      ) as Record<FilterKey, string>,
-    [searchParams],
-  );
-
-  const setFilter = useCallback(
-    (key: FilterKey, value: string) => {
-      const next = new URLSearchParams(searchParams);
-      if (value) next.set(key, value);
-      else next.delete(key);
-      setSearchParams(next, { replace: true });
-    },
-    [searchParams, setSearchParams],
-  );
-
-  const resetFilters = useCallback(() => {
-    setSearchParams(new URLSearchParams(), { replace: true });
-  }, [setSearchParams]);
-
-  const filterOptions = useQuery({
-    queryKey: ['map', 'filters'],
-    queryFn: () => request<MapFilters>('/map/filters', { auth: false }),
-  });
-
-  // Bbox is computed from the map's current viewport on load + after every pan/zoom.
-  const updateBbox = useCallback(() => {
-    const m = mapRef.current?.getMap();
-    if (!m) return;
-    const b = m.getBounds();
-    setBbox(`${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`);
-  }, []);
-
-  const mapData = useQuery({
-    queryKey: ['map', 'artworks', bbox, filters],
-    queryFn: () => {
-      const params = new URLSearchParams({ bbox: bbox! });
-      for (const k of FILTER_KEYS) if (filters[k]) params.set(k, filters[k]);
-      return request<MapResponse>(`/map/artworks?${params}`, { auth: false });
-    },
-    enabled: !!bbox,
-    placeholderData: (prev) => prev,
-  });
-
-  const museums = mapData.data?.museums ?? [];
-  const totalMuseums = useQuery({
-    queryKey: ['map', 'totalCount'],
-    queryFn: () =>
-      request<MapResponse>(`/map/artworks?bbox=-180,-90,180,90`, { auth: false }).then(
-        (r) => r.museums.length,
+      (data.data?.museums ?? []).flatMap((m) =>
+        m.latitude == null || m.longitude == null
+          ? []
+          : [
+              {
+                ...m,
+                lat: m.latitude,
+                lon: m.longitude,
+                city: m.city ?? 'Elsewhere',
+                hits: m.artworks,
+              },
+            ],
       ),
-  });
-  const total = totalMuseums.data ?? 0;
+    [data.data],
+  );
 
-  const selected = museums.find((m) => m.id === selectedId) ?? null;
+  // Which works count for each museum under the current mode + spotlight.
+  const visible = useMemo(
+    () =>
+      museums
+        .map((m) => {
+          let hits = m.artworks;
+          if (mode === 'trip') hits = hits.filter((w) => isSaved(w.id));
+          if (spot) hits = hits.filter((w) => spot.ids.has(w.id));
+          return { ...m, hits };
+        })
+        .filter((m) => m.hits.length > 0),
+    [museums, mode, spot, isSaved],
+  );
+  const cities = useMemo(() => groupByCity(visible, (m) => m.hits.length), [visible]);
+  const tripStops = useMemo(
+    () =>
+      mode === 'trip' && tripCity
+        ? nearestNeighbourRoute(visible.filter((m) => m.city === tripCity))
+        : [],
+    [mode, tripCity, visible],
+  );
+  const selected = museums.find((m) => m.id === selectedId);
+  const selectedView =
+    selected && (visible.find((m) => m.id === selected.id) ?? { ...selected, hits: [] });
 
-  // flyTo when a marker is selected.
+  // ── Camera ──────────────────────────────────────────────────────────────
+  const fit = useCallback(
+    (list: { lat: number; lon: number }[], maxZoom = 13) => {
+      const map = mapRef.current;
+      if (!map || !list.length) return;
+      if (list.length === 1) {
+        map.flyTo({ center: [list[0].lon, list[0].lat], zoom: maxZoom, duration: 900 });
+        return;
+      }
+      const bounds = new LngLatBounds();
+      list.forEach((m) => bounds.extend([m.lon, m.lat]));
+      map.fitBounds(bounds, {
+        padding: { top: 80, bottom: 80, left: SIDEBAR_W, right: selectedId ? PANEL_W : 80 },
+        duration: 900,
+        maxZoom,
+      });
+    },
+    [selectedId],
+  );
+
   useEffect(() => {
     if (!selected) return;
-    const m = mapRef.current?.getMap();
-    if (!m || selected.latitude == null || selected.longitude == null) return;
-    m.flyTo({ center: [selected.longitude, selected.latitude], zoom: 11, duration: 900 });
+    const map = mapRef.current;
+    if (!map) return;
+    // No `padding` here: MapLibre keeps flyTo padding on the map afterwards,
+    // and it would stack with fitBounds' padding until nothing fits. The
+    // sidebar and the panel are about as wide, so centring is fine as is.
+    map.flyTo({
+      center: [selected.lon, selected.lat],
+      zoom: Math.max(map.getZoom(), 13),
+      duration: 900,
+    });
   }, [selected]);
 
+  // Deep links: apply ?museum / ?city once, after the map and data are in.
+  const appliedParams = useRef(false);
+  useEffect(() => {
+    if (appliedParams.current || !ready || !museums.length) return;
+    appliedParams.current = true;
+    const museum = museums.find((m) => m.wikidata_id === params.get('museum'));
+    if (museum) setSelectedId(museum.id);
+    const city = params.get('city')?.toLowerCase();
+    const inCity = city ? museums.filter((m) => m.city.toLowerCase() === city) : [];
+    if (inCity.length) {
+      if (params.get('trip')) setTripCity(inCity[0].city);
+      fit(inCity, 14);
+    }
+  }, [ready, museums, params, fit]);
+
+  // ── Actions ─────────────────────────────────────────────────────────────
+  const changeMode = (m: Mode) => {
+    setMode(m);
+    setTripCity(null);
+    if (m === 'trip') setSelectedId(null);
+  };
+  const openTripCity = (city: string | null) => {
+    setTripCity(city);
+    if (city) fit(visible.filter((m) => m.city === city), 14);
+    else fit(visible, 6);
+  };
+  const showEverything = () => {
+    setSelectedId(null);
+    fit(visible, 6);
+  };
+  const resetView = () => {
+    setSelectedId(null);
+    setTripCity(null);
+    mapRef.current?.flyTo({
+      center: [HOME_VIEW.longitude, HOME_VIEW.latitude],
+      zoom: HOME_VIEW.zoom,
+      duration: 900,
+    });
+  };
+
+  // ── Search (client-side over the loaded catalogue) ──────────────────────
+  const results: ResultGroup[] | null = useMemo(() => {
+    const s = query.trim().toLowerCase();
+    if (!s) return null;
+    const works = museums.flatMap((m) => m.artworks.map((w) => ({ w, m })));
+    const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+    const clear = () => setQuery('');
+
+    const cityNames = [...new Set(museums.map((m) => m.city))].filter((c) =>
+      c.toLowerCase().includes(s),
+    );
+    // `Map` is the react-map-gl component in this file, hence globalThis.Map.
+    const artists = new globalThis.Map<
+      string,
+      { name: string; ids: number[]; museumIds: Set<number> }
+    >();
+    for (const { w, m } of works) {
+      if (!w.artist_name.toLowerCase().includes(s)) continue;
+      const a = artists.get(w.artist_slug) ?? {
+        name: w.artist_name,
+        ids: [],
+        museumIds: new Set<number>(),
+      };
+      a.ids.push(w.id);
+      a.museumIds.add(m.id);
+      artists.set(w.artist_slug, a);
+    }
+
+    const groups: ResultGroup[] = [
+      {
+        label: 'Cities',
+        rows: cityNames.slice(0, 3).map((c) => {
+          const inCity = museums.filter((m) => m.city === c);
+          return {
+            key: `city-${c}`,
+            title: c,
+            sub: plural(inCity.length, 'museum', 'museums'),
+            onClick: () => {
+              clear();
+              fit(inCity, 13);
+            },
+          };
+        }),
+      },
+      {
+        label: 'Artists — spotlight on map',
+        rows: [...artists.entries()].slice(0, 4).map(([slug, a]) => ({
+          key: `artist-${slug}`,
+          title: a.name,
+          sub: `${plural(a.ids.length, 'work', 'works')} · ${plural(a.museumIds.size, 'museum', 'museums')}`,
+          onClick: () => {
+            clear();
+            setSelectedId(null);
+            setSpot({ label: a.name, ids: new Set(a.ids) });
+            fit(
+              museums.filter((m) => a.museumIds.has(m.id)),
+              6,
+            );
+          },
+        })),
+      },
+      {
+        label: 'Artworks',
+        rows: works
+          .filter(({ w }) => w.title.toLowerCase().includes(s))
+          .slice(0, 4)
+          .map(({ w, m }) => ({
+            key: `work-${w.id}`,
+            title: w.title,
+            sub: `${w.artist_name} · ${m.name}`,
+            img: w.image_url,
+            onClick: () => {
+              clear();
+              setSpot({ label: w.title, ids: new Set([w.id]) });
+              setSelectedId(m.id);
+            },
+          })),
+      },
+      {
+        label: 'Museums',
+        rows: museums
+          .filter((m) => m.name.toLowerCase().includes(s))
+          .slice(0, 3)
+          .map((m) => ({
+            key: `museum-${m.id}`,
+            title: m.name,
+            sub: m.city,
+            onClick: () => {
+              clear();
+              setSelectedId(m.id);
+            },
+          })),
+      },
+    ];
+    return groups.filter((g) => g.rows.length);
+  }, [query, museums, fit]);
+
+  const routeData = useMemo(
+    () => ({
+      type: 'FeatureCollection' as const,
+      features:
+        tripStops.length > 1
+          ? [
+              {
+                type: 'Feature' as const,
+                properties: {},
+                geometry: {
+                  type: 'LineString' as const,
+                  coordinates: tripStops.map((m) => [m.lon, m.lat]),
+                },
+              },
+            ]
+          : [],
+    }),
+    [tripStops],
+  );
+
+  const rightOffset = selectedView ? 420 : 20;
+
   return (
-    <div className="relative" style={{ height: 'calc(100vh - var(--nav-h))' }}>
+    <div
+      className="relative overflow-hidden bg-[#eceef0]"
+      style={{ height: 'calc(100vh - var(--nav-h))' }}
+    >
       <Map
         ref={mapRef}
-        initialViewState={INITIAL_VIEW}
-        mapStyle={mapStyle}
+        initialViewState={HOME_VIEW}
+        mapStyle={BASEMAP}
         attributionControl={false}
         style={{ position: 'absolute', inset: 0 }}
-        onLoad={updateBbox}
-        onMoveEnd={updateBbox}
+        onLoad={() => setReady(true)}
+        onZoom={(e) => setClustered(e.viewState.zoom < CLUSTER_ZOOM)}
       >
-        <NavigationControl position="top-right" showCompass={false} />
+        <Source id="trip-route" type="geojson" data={routeData}>
+          <Layer
+            id="trip-route"
+            type="line"
+            paint={{
+              'line-color': cssVar('accent'),
+              'line-width': 3,
+              'line-dasharray': [1.5, 1.5],
+            }}
+          />
+        </Source>
 
-        {museums.map((m) =>
-          m.latitude == null || m.longitude == null ? null : (
-            <Marker
-              key={m.id}
-              longitude={m.longitude}
-              latitude={m.latitude}
-              anchor="center"
-              onClick={(e) => {
-                e.originalEvent.stopPropagation();
-                setSelectedId(m.id);
-              }}
-            >
-              <PillMarker count={m.artworks.length} city={m.city ?? ''} />
-            </Marker>
-          ),
-        )}
+        {clustered
+          ? cities.map((c) => (
+              <Marker key={`city-${c.city}`} longitude={c.lon} latitude={c.lat} anchor="center">
+                <MapMarker
+                  size={Math.min(78, 34 + c.count * 5)}
+                  count={c.count}
+                  showCount
+                  selected={false}
+                  title={c.city}
+                  sub={`${c.museums.length} ${c.museums.length === 1 ? 'museum' : 'museums'}`}
+                  line={`${c.count} ${c.count === 1 ? 'work' : 'works'}`}
+                  thumb={c.museums[0].hits[0]?.image_url ?? null}
+                  onClick={() => fit(c.museums, 13)}
+                />
+              </Marker>
+            ))
+          : visible.map((m) => {
+              const artists = [...new Set(m.hits.map((w) => w.artist_name))]
+                .slice(0, 2)
+                .join(', ');
+              return (
+                <Marker key={m.id} longitude={m.lon} latitude={m.lat} anchor="center">
+                  <MapMarker
+                    size={Math.min(64, 24 + m.hits.length * 8)}
+                    count={m.hits.length}
+                    showCount={m.hits.length > 1}
+                    selected={m.id === selectedId}
+                    title={m.name}
+                    sub={m.city}
+                    line={`${m.hits.length} ${m.hits.length === 1 ? 'work' : 'works'} · ${artists}`}
+                    thumb={m.hits[0]?.image_url ?? null}
+                    onClick={() => setSelectedId(m.id)}
+                  />
+                </Marker>
+              );
+            })}
       </Map>
 
-      <FilterRail
-        filters={filters}
-        options={filterOptions.data}
-        shown={museums.length}
-        onChange={setFilter}
-        onReset={resetFilters}
+      <MapSidebar
+        query={query}
+        onQuery={setQuery}
+        mode={mode}
+        onMode={changeMode}
+        savedCount={items.length}
+        signedIn={!!user}
+        spot={spot}
+        spotPlaces={visible.length}
+        onClearSpot={() => setSpot(null)}
+        results={results}
+        tripCities={mode === 'trip' ? cities : []}
+        tripCity={tripCity}
+        tripStops={tripStops}
+        onTripCity={openTripCity}
+        onSelectMuseum={setSelectedId}
       />
 
-      {selected && (
-        <SelectedMuseumPanel museum={selected} onClose={() => setSelectedId(null)} />
-      )}
-
-      <CounterPill shown={museums.length} total={total} />
-    </div>
-  );
-}
-
-// ── Pill marker ────────────────────────────────────────────
-
-function PillMarker({ count, city }: { count: number; city: string }) {
-  return (
-    <div
-      className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-surface py-1.5 pl-1.5 pr-3 text-xs text-ink shadow-card transition hover:scale-105 hover:shadow-lift"
-      title={`${count} ${count === 1 ? 'work' : 'works'} in ${city}`}
-    >
-      <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-white">
-        {count}
-      </span>
-      <span className="whitespace-nowrap font-medium">{city}</span>
-    </div>
-  );
-}
-
-// ── Filter rail ────────────────────────────────────────────
-
-function FilterRail({
-  filters,
-  options,
-  shown,
-  onChange,
-  onReset,
-}: {
-  filters: Record<FilterKey, string>;
-  options: MapFilters | undefined;
-  shown: number;
-  onChange: (k: FilterKey, v: string) => void;
-  onReset: () => void;
-}) {
-  const handle = (k: FilterKey) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    onChange(k, e.target.value);
-
-  return (
-    <div className="card absolute left-5 top-5 z-10 w-80 p-4 shadow-lift">
-      <div className="eyebrow mb-3">Find a museum</div>
-      <input
-        className="input mb-3"
-        placeholder="Search artwork, artist, or museum…"
-        value={filters.q}
-        onChange={handle('q')}
-      />
-      <div className="grid grid-cols-2 gap-2.5">
-        <FilterSelect
-          label="City"
-          value={filters.city}
-          onChange={handle('city')}
-          options={options?.cities ?? []}
-        />
-        <FilterSelect
-          label="Country"
-          value={filters.country}
-          onChange={handle('country')}
-          options={options?.countries ?? []}
-        />
-      </div>
-      <FilterSelect
-        label="Movement"
-        value={filters.movement}
-        onChange={handle('movement')}
-        options={options?.movements ?? []}
-      />
-      <div className="mt-3.5 flex items-center justify-between border-t border-line-2 pt-3.5 text-xs text-ink-3">
-        <span>
-          {shown} {shown === 1 ? 'museum' : 'museums'} shown
-        </span>
-        <button
-          type="button"
-          onClick={onReset}
-          className="cursor-pointer border-0 bg-transparent p-0 text-xs text-accent-deep hover:underline"
-        >
-          Reset
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function FilterSelect({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: string;
-  onChange: (e: ChangeEvent<HTMLSelectElement>) => void;
-  options: string[];
-}) {
-  return (
-    <div className="mt-2">
-      <label
-        className="mb-1 block text-[10px] uppercase tracking-[0.08em] text-ink-3"
-        htmlFor={`filter-${label}`}
+      <div
+        className="absolute top-5 z-10 transition-[right] duration-200"
+        style={{ right: rightOffset }}
       >
-        {label}
-      </label>
-      <select
-        id={`filter-${label}`}
-        value={value}
-        onChange={onChange}
-        className="input"
-        style={{ height: 32, fontSize: 12, padding: '0 8px' }}
-      >
-        <option value="">All {label.toLowerCase()}s</option>
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-// ── Selected museum panel ───────────────────────────────────
-
-function SelectedMuseumPanel({
-  museum,
-  onClose,
-}: {
-  museum: MapMuseumResult;
-  onClose: () => void;
-}) {
-  return (
-    <div
-      className="card absolute bottom-5 right-5 top-5 z-10 flex w-96 flex-col overflow-hidden p-0 shadow-lift"
-    >
-      <div className="border-b border-line-2 p-6">
-        <div className="flex items-start justify-between">
-          <div className="eyebrow">{museum.country ?? '—'}</div>
+        <div className="map-ctrl">
           <button
             type="button"
-            onClick={onClose}
-            className="cursor-pointer border-0 bg-transparent p-0 text-ink-3 hover:text-ink"
-            aria-label="Close panel"
+            onClick={showEverything}
+            title="Show everything"
+            aria-label="Show everything"
           >
-            <Icon.close />
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 18 18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            >
+              <path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4" />
+            </svg>
           </button>
         </div>
-        <h2 className="display m-0 mt-2 text-[28px]" style={{ fontStyle: 'italic' }}>
-          {museum.name}
-        </h2>
-        {museum.city && <div className="mt-1 text-[13px] text-ink-2">{museum.city}</div>}
-        <Link
-          to={`/museums/${museum.wikidata_id}`}
-          className="btn btn-ghost btn-sm mt-3.5 inline-flex"
-        >
-          See full museum page <Icon.arrow />
-        </Link>
       </div>
-
-      <div className="flex-1 overflow-y-auto p-4">
-        <div className="eyebrow mb-3 px-2">
-          {museum.artworks.length} {museum.artworks.length === 1 ? 'work' : 'works'} here
-        </div>
-        {museum.artworks.map((a) => (
-          <ArtworkRow key={a.id} artwork={a} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ArtworkRow({ artwork }: { artwork: MapArtwork }) {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  const wishlist = useQuery<WishlistItem[]>({
-    queryKey: ['wishlist'],
-    queryFn: () => request<WishlistItem[]>('/wishlist'),
-    enabled: !!user,
-  });
-  const isSaved = wishlist.data?.some((it) => it.artwork.id === artwork.id) ?? false;
-
-  // Optimistic mirror of WishlistButton — the heart toggles inline without
-  // navigating off the map. Logged-out users get a no-op (heart is hidden).
-  const toggle = useMutation<void, ApiError, void, { previous?: WishlistItem[] }>({
-    mutationFn: () =>
-      isSaved
-        ? request<void>(`/wishlist/${artwork.id}`, { method: 'DELETE' })
-        : request<void>('/wishlist', {
-            method: 'POST',
-            body: { artwork_id: artwork.id },
-          }).then(() => undefined),
-    onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey: ['wishlist'] });
-      const previous = queryClient.getQueryData<WishlistItem[]>(['wishlist']);
-      queryClient.setQueryData<WishlistItem[]>(['wishlist'], (curr) => {
-        const list = curr ?? [];
-        if (isSaved) return list.filter((it) => it.artwork.id !== artwork.id);
-        // Optimistic insert: full Artwork shape isn't on hand here (MapArtwork
-        // is slimmer), so fake just enough to render — refetch reconciles.
-        return [
-          {
-            id: -1,
-            artwork: {
-              id: artwork.id,
-              wikidata_id: '',
-              title: artwork.title,
-              slug: artwork.slug,
-              year: artwork.year,
-              kind: 'painting',
-              image_url: artwork.image_url,
-              artist: {
-                id: 0,
-                wikidata_id: '',
-                name: artwork.artist_name,
-                slug: artwork.artist_slug,
-                birth_year: null,
-                death_year: null,
-                nationality: null,
-                movement: null,
-              },
-              museum: null,
-            },
-            notes: null,
-          },
-          ...list,
-        ];
-      });
-      return { previous };
-    },
-    onError: (_err, _vars, ctx) => {
-      if (ctx?.previous) queryClient.setQueryData(['wishlist'], ctx.previous);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['wishlist'] });
-    },
-  });
-
-  return (
-    <Link
-      to={`/artworks/${artwork.slug}`}
-      className="flex items-center gap-3 rounded-md p-2 transition hover:bg-bg-2"
-    >
-      <div className="img-wrap h-15 w-12 flex-none rounded-sm">
-        <SmartImg src={artwork.image_url} alt={artwork.title} title={artwork.title} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <div
-          className="font-display truncate text-[15px]"
-          style={{ fontStyle: 'italic' }}
-        >
-          {artwork.title}
-        </div>
-        <div className="truncate text-[11px] text-ink-3">
-          {artwork.artist_name}
-          {artwork.year && ` · ${artwork.year}`}
+      <div
+        className="absolute bottom-5 z-10 transition-[right] duration-200"
+        style={{ right: rightOffset }}
+      >
+        <div className="map-ctrl">
+          <button
+            type="button"
+            onClick={() => mapRef.current?.zoomIn()}
+            title="Zoom in"
+            aria-label="Zoom in"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            onClick={() => mapRef.current?.zoomOut()}
+            title="Zoom out"
+            aria-label="Zoom out"
+          >
+            −
+          </button>
+          <button type="button" onClick={resetView} title="Reset map" aria-label="Reset map">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
+            </svg>
+          </button>
         </div>
       </div>
-      {user && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            toggle.mutate();
-          }}
-          disabled={toggle.isPending}
-          className={['heart-btn', isSaved && 'active'].filter(Boolean).join(' ')}
-          style={{ width: 30, height: 30 }}
-          aria-label={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
-          aria-pressed={isSaved}
+
+      <div className="absolute bottom-5 left-1/2 z-10 -translate-x-1/2 rounded-pill bg-white/90 px-3 py-1.5 text-meta text-ink-2 shadow-card">
+        {clustered
+          ? 'Showing cities · zoom in for museums'
+          : `${visible.length} ${visible.length === 1 ? 'museum' : 'museums'} on the map`}
+      </div>
+      {/* Basemap credit (required by OSM / CARTO terms). */}
+      <div className="absolute bottom-1 left-2 z-10 text-[10px] text-ink-3">
+        ©{' '}
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline"
         >
-          <Icon.heart filled={isSaved} />
-        </button>
+          OpenStreetMap
+        </a>{' '}
+        ©{' '}
+        <a
+          href="https://carto.com/attributions"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline"
+        >
+          CARTO
+        </a>
+      </div>
+
+      {selectedView && (
+        <MuseumPanel
+          museum={selectedView}
+          filtered={!!spot || mode === 'trip'}
+          onClose={() => setSelectedId(null)}
+        />
       )}
-    </Link>
-  );
-}
-
-// ── Counter pill ─────────────────────────────────────────
-
-function CounterPill({ shown, total }: { shown: number; total: number }) {
-  return (
-    <div className="absolute bottom-4 left-5 z-10 rounded-full bg-surface px-2.5 py-1 font-mono text-[11px] text-ink-3 shadow-card">
-      {shown} of {total} institutions
     </div>
   );
 }
