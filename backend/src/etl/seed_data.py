@@ -275,7 +275,7 @@ ARTWORKS: list[dict[str, Any]] = [
         "museum_wikidata_id": "Q188740",
         "year": 1889,
         "kind": "painting",
-        "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg?width=600",
+        "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Vincent_van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg?width=600",
     },
     {
         "wikidata_id": "Q1144555",
@@ -340,7 +340,7 @@ ARTWORKS: list[dict[str, Any]] = [
         "museum_wikidata_id": "Q23402",
         "year": 1873,
         "kind": "painting",
-        "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Claude_Monet_-_Coquelicots.jpg?width=600",
+        "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Claude_Monet_-_Poppy_Field_-_Google_Art_Project.jpg?width=600",
     },
     {
         "wikidata_id": "Q1062810",
@@ -359,7 +359,7 @@ ARTWORKS: list[dict[str, Any]] = [
         "museum_wikidata_id": "Q3329419",
         "year": 1954,
         "kind": "painting",
-        "image_url": "https://en.wikipedia.org/wiki/Special:FilePath/Viva-la-vida.jpg?width=600",
+        "image_url": "https://en.wikipedia.org/wiki/Special:FilePath/Viva_la_Vida%2C_Frida_Kahlo%2C_Museo_Frida.webp?width=600",
     },
     # Hokusai — Met (one of many casts/prints)
     {
@@ -493,7 +493,7 @@ ARTWORKS: list[dict[str, Any]] = [
         "museum_wikidata_id": "Q190804",
         "year": 1663,
         "kind": "painting",
-        "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Johannes_Vermeer_-_Woman_reading_a_letter_-_Google_Art_Project.jpg?width=600",
+        "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Johannes_Vermeer_-_Woman_in_Blue_Reading_a_Letter_-_WGA24657.jpg?width=600",
     },
     # Michelangelo — Uffizi
     {
@@ -513,7 +513,7 @@ ARTWORKS: list[dict[str, Any]] = [
         "museum_wikidata_id": "Q160236",
         "year": 1931,
         "kind": "painting",
-        "image_url": "https://en.wikipedia.org/wiki/Special:FilePath/Cow%27s_Skull-_Red%2C_White%2C_and_Blue_by_Georgia_O%27Keeffe.jpg?width=600",
+        "image_url": "https://en.wikipedia.org/wiki/Special:FilePath/Cows_Skull_Red_White_and_Blue.jpg",
     },
     {
         "wikidata_id": "Q4924260",
@@ -522,6 +522,6 @@ ARTWORKS: list[dict[str, Any]] = [
         "museum_wikidata_id": "Q160236",
         "year": 1926,
         "kind": "painting",
-        "image_url": "https://en.wikipedia.org/wiki/Special:FilePath/Black_Iris_by_Georgia_O%27Keeffe_1926.jpg?width=600",
+        "image_url": "https://en.wikipedia.org/wiki/Special:FilePath/Georgia_O%27Keeffe_-_Black_Iris_1926_MET.jpg?width=600",
     },
 ]
