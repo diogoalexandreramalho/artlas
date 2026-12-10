@@ -3,6 +3,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.artwork import Artwork
 from models.museum import Museum
+from schemas.city import CitySummary
+
+MAX_CITY_IMAGES = 5
 
 
 async def get_by_wikidata_id(session: AsyncSession, wikidata_id: str) -> Museum | None:
@@ -32,6 +35,39 @@ async def list_museums(
     items = list((await session.execute(items_stmt)).scalars().all())
     total = (await session.execute(total_stmt)).scalar_one()
     return items, total
+
+
+async def list_cities(session: AsyncSession, *, limit: int) -> list[CitySummary]:
+    """Cities ranked by how many catalogued works they hold (home "Explore by city").
+
+    `image_urls` carries a few artwork pictures so the card can fall back to the
+    next one if an image fails to load.
+    """
+    stmt = (
+        select(
+            Museum.city,
+            Museum.country,
+            func.count(func.distinct(Museum.id)).label("museum_count"),
+            func.count(Artwork.id).label("artwork_count"),
+            func.array_remove(func.array_agg(Artwork.image_url), None).label("image_urls"),
+        )
+        .join(Artwork, Artwork.museum_id == Museum.id)
+        .where(Museum.city.is_not(None))
+        .group_by(Museum.city, Museum.country)
+        .order_by(func.count(Artwork.id).desc(), Museum.city)
+        .limit(limit)
+    )
+    rows = (await session.execute(stmt)).all()
+    return [
+        CitySummary(
+            city=r.city,
+            country=r.country,
+            museum_count=r.museum_count,
+            artwork_count=r.artwork_count,
+            image_urls=list(r.image_urls or [])[:MAX_CITY_IMAGES],
+        )
+        for r in rows
+    ]
 
 
 async def search_museums(session: AsyncSession, *, q: str, limit: int) -> list[Museum]:

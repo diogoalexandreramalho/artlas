@@ -31,6 +31,18 @@ async def list_artworks(
     return items, total
 
 
+async def random_artworks(session: AsyncSession, *, limit: int) -> list[Artwork]:
+    """A random sample of artworks that have a picture (home page "salon wall").
+
+    `ORDER BY random()` scans the table — fine at seed size. Swap for
+    `TABLESAMPLE` once the Wikidata ETL makes the table large.
+    """
+    stmt = (
+        select(Artwork).where(Artwork.image_url.is_not(None)).order_by(func.random()).limit(limit)
+    )
+    return list((await session.execute(stmt)).unique().scalars().all())
+
+
 async def search_artworks(session: AsyncSession, *, q: str, limit: int) -> list[Artwork]:
     """Rank artworks by max(word_similarity(q, title), word_similarity(q, artist.name)).
 

@@ -29,6 +29,9 @@ export function SmartImg({
   loading = 'lazy',
 }: Props) {
   const [broken, setBroken] = useState(false);
+  // Exposed as `data-loaded` so containers can reserve space until the picture
+  // arrives (see `.art-tile-inner img` in index.css).
+  const [loaded, setLoaded] = useState(false);
 
   if (!src || broken) {
     return (
@@ -67,6 +70,8 @@ export function SmartImg({
       loading={loading}
       referrerPolicy="no-referrer"
       onError={() => setBroken(true)}
+      onLoad={() => setLoaded(true)}
+      data-loaded={loaded || undefined}
       className={className}
       style={style}
     />
