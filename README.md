@@ -71,7 +71,7 @@ Brings up Postgres, the FastAPI backend, and the Vite frontend together.
 | Auth | OAuth2 password flow · JWT (HS256, ~60 min) · `pwdlib` + argon2id |
 | Frontend | React 19 + TypeScript + Vite · React Router · TanStack Query |
 | Map | MapLibre GL with a custom country-fill style (natural-earth GeoJSON) |
-| Styling | Tailwind 3 + a small custom design system (Cal Sans / Inter Tight / JetBrains Mono) |
+| Styling | Tailwind 3 + a small custom design system (Cal Sans / Nunito Sans / JetBrains Mono) |
 | Tooling | `uv`, `ruff`, `pytest`, pre-commit |
 
 ## Project layout

@@ -113,7 +113,7 @@ export function MuseumDetailPage() {
                     style={{
                       width: 18,
                       height: 18,
-                      boxShadow: '0 0 0 2px var(--map-accent-ring, #0d3ae4)',
+                      boxShadow: '0 0 0 2px var(--accent)',
                     }}
                   />
                 </Marker>

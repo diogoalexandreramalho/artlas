@@ -40,7 +40,7 @@ export function SmartImg({
           .filter(Boolean)
           .join(' ')}
         style={{
-          background: 'linear-gradient(135deg, var(--bg-2-fallback, #ebe4d4), var(--surface-fallback, #fbf8f1))',
+          background: 'linear-gradient(135deg, var(--bg), var(--surface))',
           ...style,
         }}
         aria-label={alt}

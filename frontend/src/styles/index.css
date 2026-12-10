@@ -17,6 +17,43 @@
       format('woff');
 }
 
+/* ── Design tokens ─────────────────────────────────────────────────────────
+   Single source of truth, from the Artlas Design artifact (DESIGN.md).
+   Tailwind maps its theme onto these (tailwind.config.js); MapLibre styles
+   and inline styles read them via var(--…) / cssVar() in lib/tokens.ts. */
+:root {
+  --bg: #f3eee3; /* page background, chip + image-well resting fill */
+  --bg-2: #ebe4d4; /* hover fill only */
+  --surface: #fbf8f1; /* cards, inputs */
+  --label-bg: #fefcf6; /* museum mat board + wall label */
+  --ink: #1a1714;
+  --ink-2: #4a4339;
+  /* Darkened from the design's #7a7163, which was 4.15:1 on bg and 3.79:1 on
+     bg-2 for 10–12px text. #6b6357 is 5.1:1 on bg and 4.7:1 on bg-2. */
+  --ink-3: #6b6357;
+  --line: rgba(26, 23, 20, 0.14);
+  --line-2: rgba(26, 23, 20, 0.07);
+  --accent: #0d3ae4;
+  --accent-deep: #0a2bb0;
+  --accent-soft: rgba(13, 58, 228, 0.1);
+  --on-accent: #ffffff;
+  --status-open: #27733f;
+  --row-hover: rgba(13, 58, 228, 0.07);
+
+  --font-display: 'Cal Sans', 'Helvetica Neue', sans-serif;
+  --font-body: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 14px;
+  --r-pill: 100px;
+
+  --shadow-card: 0 1px 0 rgba(26, 23, 20, 0.04), 0 1px 2px rgba(26, 23, 20, 0.04);
+  --shadow-lift: 0 1px 0 rgba(26, 23, 20, 0.04), 0 8px 28px rgba(26, 23, 20, 0.08);
+  --shadow-hang: 0 18px 28px -10px rgba(0, 0, 0, 0.5), 0 4px 8px rgba(0, 0, 0, 0.22);
+}
+
 html,
 body,
 #root {
@@ -46,10 +83,7 @@ body {
   }
 
   .eyebrow {
-    @apply font-body text-ink-3;
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.18em;
+    @apply font-body text-kicker font-medium text-ink-3;
     text-transform: uppercase;
   }
 
@@ -62,7 +96,7 @@ body {
 
   /* Buttons */
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md border border-transparent text-sm font-medium transition;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-pill border border-transparent text-sm font-medium transition;
     padding: 10px 18px;
     text-decoration: none;
   }
@@ -71,7 +105,7 @@ body {
     @apply bg-ink text-bg;
   }
   .btn-primary:hover {
-    @apply bg-accent-deep text-white;
+    @apply bg-accent-deep text-on-accent;
   }
 
   .btn-ghost {
@@ -82,7 +116,7 @@ body {
   }
 
   .btn-accent {
-    @apply bg-accent text-white;
+    @apply bg-accent text-on-accent;
   }
   .btn-accent:hover {
     @apply bg-accent-deep;
@@ -106,7 +140,7 @@ body {
   }
   .input:focus {
     @apply border-ink-2;
-    box-shadow: 0 0 0 3px var(--tw-shadow-color, rgba(13, 58, 228, 0.1));
+    box-shadow: 0 0 0 3px var(--accent-soft);
   }
   .input::placeholder {
     @apply text-ink-3;
@@ -169,13 +203,14 @@ body {
   }
   .speclist dd {
     @apply m-0 text-ink;
+    font-size: 16px;
   }
 
   /* Pill chip — used for tags, counts, etc. */
   .chip {
-    @apply inline-flex items-center gap-1.5 border border-line-2 bg-bg-2 text-ink-2;
+    @apply inline-flex items-center gap-1.5 border border-line-2 bg-bg text-ink-2;
+    @apply rounded-pill;
     padding: 4px 10px;
-    border-radius: 100px;
     font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.04em;
@@ -186,7 +221,7 @@ body {
 
   /* Image wrapper for SmartImg — provides the placeholder background. */
   .img-wrap {
-    @apply relative overflow-hidden bg-bg-2;
+    @apply relative overflow-hidden bg-bg;
   }
   .img-wrap img {
     @apply block h-full w-full object-cover;

@@ -46,7 +46,7 @@ export function AuthSplit({ children }: { children: ReactNode }) {
         style={{
           position: 'relative',
           overflow: 'hidden',
-          background: '#ebe4d4',
+          background: 'var(--bg)',
         }}
       >
         {featured.data && (

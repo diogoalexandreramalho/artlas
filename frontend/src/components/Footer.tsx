@@ -23,9 +23,8 @@ const COLUMNS: { title: string; items: string[] }[] = [
 export function Footer() {
   return (
     <footer
-      className="grid gap-10 px-10 pb-10 pt-15 text-white"
+      className="grid gap-10 bg-accent px-10 pb-10 pt-15 text-on-accent"
       style={{
-        backgroundColor: '#0d3ae4',
         gridTemplateColumns: '2fr 1fr 1fr 1fr',
         paddingTop: 60,
         marginTop: 80,

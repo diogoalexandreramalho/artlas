@@ -1,50 +1,63 @@
 /** @type {import('tailwindcss').Config} */
+
+// Design tokens live as CSS variables on `:root` in src/styles/index.css
+// (values from the Artlas Design artifact's DESIGN.md). Tailwind only points
+// at them, so code that can't use classes (MapLibre styles, inline styles)
+// reads the same values via `var(--…)` or `cssVar()` in src/lib/tokens.ts.
+const v = (name) => `var(--${name})`;
+
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        // Editorial theme — see /tmp/artlas-handoff/artlas/project/styles.css
-        // (`:root` block). Add `dark` + `modernist` later as data-attribute
-        // overrides if we want to revisit themes.
-        ink: '#1a1714',          // primary text
-        'ink-2': '#4a4339',      // secondary text
-        'ink-3': '#7a7163',      // tertiary text
-        bg: '#f3eee3',           // page background (warm sand)
-        'bg-2': '#ebe4d4',       // alternating bg, scrollbar thumb
-        surface: '#fbf8f1',      // cards, inputs (paper)
-        line: 'rgba(26, 23, 20, 0.14)',
-        'line-2': 'rgba(26, 23, 20, 0.07)',
-        accent: '#0d3ae4',
-        'accent-deep': '#0a2bb0',
-        'accent-soft': 'rgba(13, 58, 228, 0.10)',
-        'label-bg': '#fefcf6',   // mat-board label / artwork-frame surface
+        ink: v('ink'),
+        'ink-2': v('ink-2'),
+        'ink-3': v('ink-3'),
+        bg: v('bg'),
+        'bg-2': v('bg-2'),
+        surface: v('surface'),
+        'label-bg': v('label-bg'),
+        line: v('line'),
+        'line-2': v('line-2'),
+        accent: v('accent'),
+        'accent-deep': v('accent-deep'),
+        'accent-soft': v('accent-soft'),
+        'on-accent': v('on-accent'),
+        'status-open': v('status-open'),
+        'row-hover': v('row-hover'),
       },
       fontFamily: {
-        display: ['Cal Sans', 'Helvetica Neue', 'sans-serif'],
-        body: [
-          'Inter Tight',
-          '-apple-system',
-          'BlinkMacSystemFont',
-          'Segoe UI',
-          'sans-serif',
-        ],
-        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+        display: [v('font-display')],
+        body: [v('font-body')],
+        mono: [v('font-mono')],
+      },
+      fontSize: {
+        // Named type scale from DESIGN.md → `text-display-xl`, `text-meta`, …
+        'display-hero': ['120px', { lineHeight: '0.95', letterSpacing: '-0.02em' }],
+        'display-xl': ['64px', { lineHeight: '0.95', letterSpacing: '-0.02em' }],
+        'display-l': ['48px', { lineHeight: '0.95', letterSpacing: '-0.02em' }],
+        'display-m': ['32px', { lineHeight: '1', letterSpacing: '-0.02em' }],
+        'tile-title': ['21px', { lineHeight: '1.15' }],
+        'row-title': ['17px', { lineHeight: '1.3' }],
+        meta: ['12px', { lineHeight: '1.4' }],
+        kicker: ['11px', { lineHeight: '1.4', letterSpacing: '0.18em' }],
+        caption: ['10px', { lineHeight: '1.4', letterSpacing: '0.08em' }],
       },
       borderRadius: {
-        sm: '4px',
-        md: '8px',
-        lg: '14px',
+        sm: v('r-sm'),
+        md: v('r-md'),
+        lg: v('r-lg'),
+        pill: v('r-pill'),
       },
       boxShadow: {
-        card: '0 1px 0 rgba(26, 23, 20, 0.04), 0 1px 2px rgba(26, 23, 20, 0.04)',
-        lift: '0 1px 0 rgba(26, 23, 20, 0.04), 0 8px 28px rgba(26, 23, 20, 0.08)',
+        card: v('shadow-card'),
+        lift: v('shadow-lift'),
+        hang: v('shadow-hang'),
       },
       spacing: {
-        // Fills the gap between Tailwind's defaults (14 = 56px, 16 = 64px).
-        // The editorial layouts use a 60px breathing rhythm (4.0/4.0 padding,
-        // section pb, etc.) — keeping it as a single token avoids inline
-        // `[60px]` arbitrary values littering the components.
+        // Fills the gap between Tailwind's 14 (56px) and 16 (64px); the
+        // editorial layouts use a 60px rhythm.
         15: '60px',
       },
     },
