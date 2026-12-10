@@ -7,6 +7,7 @@ import { LngLatBounds } from 'maplibre-gl';
 
 import { request } from '@/lib/api';
 import { cssVar } from '@/lib/tokens';
+import { BASEMAP, MapCredit } from '@/features/map/basemap';
 import { groupByCity, nearestNeighbourRoute } from '@/features/map/geo';
 import { MapMarker } from '@/features/map/MapMarker';
 import type { Mode, ResultGroup } from '@/features/map/MapSidebar';
@@ -16,7 +17,6 @@ import type { MapMuseum, MapResponse, Spotlight } from '@/features/map/types';
 import { useWishlist } from '@/features/wishlist/useWishlist';
 
 /** Light, quiet basemap so the accent markers carry the page (Artlas Design → Map B). */
-const BASEMAP = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
 const HOME_VIEW = { longitude: 4, latitude: 46, zoom: 3.4 };
 /** Below this zoom, museums merge into one bubble per city. */
 const CLUSTER_ZOOM = 5.5;
@@ -432,27 +432,7 @@ export function MapPage() {
           ? 'Showing cities · zoom in for museums'
           : `${visible.length} ${visible.length === 1 ? 'museum' : 'museums'} on the map`}
       </div>
-      {/* Basemap credit (required by OSM / CARTO terms). */}
-      <div className="absolute bottom-1 left-2 z-10 text-[10px] text-ink-3">
-        ©{' '}
-        <a
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline"
-        >
-          OpenStreetMap
-        </a>{' '}
-        ©{' '}
-        <a
-          href="https://carto.com/attributions"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline"
-        >
-          CARTO
-        </a>
-      </div>
+      <MapCredit className="absolute bottom-1 left-2" />
 
       {selectedView && (
         <MuseumPanel

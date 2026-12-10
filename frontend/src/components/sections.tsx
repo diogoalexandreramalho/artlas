@@ -20,19 +20,24 @@ export function SectionHeader({
   title,
   link,
   to,
+  size = 40,
 }: {
   eyebrow?: string;
-  title: string;
+  title: ReactNode;
   /** CTA label (e.g. "View all"). */
   link?: string;
   /** CTA target route. */
   to?: string;
+  /** Title size in px. */
+  size?: number;
 }) {
   return (
     <div className="flex items-end justify-between border-b border-line pb-4">
       <div>
         {eyebrow && <Eyebrow className="mb-2">{eyebrow}</Eyebrow>}
-        <h2 className="display m-0 text-[40px]">{title}</h2>
+        <h2 className="display m-0" style={{ fontSize: size }}>
+          {title}
+        </h2>
       </div>
       {link && to && (
         <Link
@@ -47,7 +52,7 @@ export function SectionHeader({
   );
 }
 
-/** Lightweight section wrapper used inside search results / detail pages. */
+/** A titled group of search results, with its count in an accent pill. */
 export function Bucket({
   title,
   count,
@@ -58,10 +63,14 @@ export function Bucket({
   children: ReactNode;
 }) {
   return (
-    <section className="mt-10">
+    <section className="mt-20">
       <div className="mb-5 flex items-baseline gap-3">
-        <h2 className="font-display m-0 text-2xl text-ink">{title}</h2>
-        {count !== undefined && <Eyebrow>{count}</Eyebrow>}
+        <h2 className="font-display m-0 text-[32px] text-ink">{title}</h2>
+        {count !== undefined && (
+          <span className="inline-flex h-6 min-w-6 items-center justify-center self-center rounded-pill bg-accent px-[7px] text-xs font-semibold text-on-accent">
+            {count}
+          </span>
+        )}
       </div>
       {children}
     </section>

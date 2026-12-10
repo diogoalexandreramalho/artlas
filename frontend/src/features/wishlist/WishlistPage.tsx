@@ -99,7 +99,7 @@ export function WishlistPage() {
           </h1>
         </div>
         <div className="flex gap-2">
-          <Link to="/map" className="btn btn-primary">
+          <Link to="/map?trip=1" className="btn btn-primary">
             <Icon.map /> Plan on map
           </Link>
         </div>
