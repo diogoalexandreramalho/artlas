@@ -1,6 +1,7 @@
 import uuid
+from typing import Any, cast
 
-from sqlalchemy import delete, select
+from sqlalchemy import CursorResult, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.wishlist import WishlistItem
@@ -33,5 +34,6 @@ async def remove(session: AsyncSession, *, user_id: uuid.UUID, artwork_id: int) 
     stmt = delete(WishlistItem).where(
         WishlistItem.user_id == user_id, WishlistItem.artwork_id == artwork_id
     )
-    result = await session.execute(stmt)
+    # DELETE returns a CursorResult (has rowcount); execute() is typed as plain Result.
+    result = cast(CursorResult[Any], await session.execute(stmt))
     return result.rowcount or 0

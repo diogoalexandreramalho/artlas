@@ -46,7 +46,8 @@ class SparqlClient:
     async def query(self, sparql: str) -> list[dict[str, Any]]:
         response = await self._client.get(self._endpoint, params={"query": sparql})
         response.raise_for_status()
-        return response.json()["results"]["bindings"]
+        bindings: list[dict[str, Any]] = response.json()["results"]["bindings"]
+        return bindings
 
     async def aclose(self) -> None:
         await self._client.aclose()

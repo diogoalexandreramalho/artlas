@@ -110,7 +110,8 @@ async def list_filter_options(session: AsyncSession) -> dict[str, list[str]]:
     countries = (await session.execute(countries_stmt)).scalars().all()
     movements = (await session.execute(movements_stmt)).scalars().all()
     return {
-        "cities": list(cities),
-        "countries": list(countries),
-        "movements": list(movements),
+        # The queries already exclude NULLs; the comprehensions narrow the type.
+        "cities": [c for c in cities if c is not None],
+        "countries": [c for c in countries if c is not None],
+        "movements": [m for m in movements if m is not None],
     }
