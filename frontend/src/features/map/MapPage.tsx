@@ -96,7 +96,7 @@ export function MapPage() {
   }, [selected]);
 
   return (
-    <div className="relative" style={{ height: 'calc(100vh - 73px)' }}>
+    <div className="relative" style={{ height: 'calc(100vh - var(--nav-h))' }}>
       <Map
         ref={mapRef}
         initialViewState={INITIAL_VIEW}
