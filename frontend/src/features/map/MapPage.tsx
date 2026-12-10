@@ -189,12 +189,14 @@ function FilterRail({
       <div className="grid grid-cols-2 gap-2.5">
         <FilterSelect
           label="City"
+          allLabel="All cities"
           value={filters.city}
           onChange={handle('city')}
           options={options?.cities ?? []}
         />
         <FilterSelect
           label="Country"
+          allLabel="All countries"
           value={filters.country}
           onChange={handle('country')}
           options={options?.countries ?? []}
@@ -202,6 +204,7 @@ function FilterRail({
       </div>
       <FilterSelect
         label="Movement"
+        allLabel="All movements"
         value={filters.movement}
         onChange={handle('movement')}
         options={options?.movements ?? []}
@@ -224,11 +227,14 @@ function FilterRail({
 
 function FilterSelect({
   label,
+  allLabel,
   value,
   onChange,
   options,
 }: {
   label: string;
+  /** The "no filter" option, e.g. "All cities" (spelled out: plurals vary). */
+  allLabel: string;
   value: string;
   onChange: (e: ChangeEvent<HTMLSelectElement>) => void;
   options: string[];
@@ -248,7 +254,7 @@ function FilterSelect({
         className="input"
         style={{ height: 32, fontSize: 12, padding: '0 8px' }}
       >
-        <option value="">All {label.toLowerCase()}s</option>
+        <option value="">{allLabel}</option>
         {options.map((o) => (
           <option key={o} value={o}>
             {o}
