@@ -129,7 +129,7 @@ export function WishlistPage() {
                 </div>
               </div>
               <Link
-                to={`/map?city=${encodeURIComponent(g.city)}`}
+                to={`/map?trip=1&city=${encodeURIComponent(g.city)}`}
                 className="btn btn-ghost btn-sm"
               >
                 <Icon.pin /> Show on map

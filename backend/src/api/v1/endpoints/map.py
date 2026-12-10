@@ -5,7 +5,7 @@ from core.exceptions import ValidationAppError
 from models.artwork import Artwork
 from models.museum import Museum
 from repositories import map as map_repo
-from schemas.map import MapArtwork, MapFilters, MapMuseumResult, MapResponse
+from schemas.map import MapArtwork, MapMuseumResult, MapResponse
 
 router = APIRouter(prefix="/map", tags=["map"])
 
@@ -56,18 +56,7 @@ async def map_artworks(
         description="Comma-separated 'minLng,minLat,maxLng,maxLat'.",
         examples=["-180,-90,180,90"],
     ),
-    q: str | None = Query(None, description="Free-text query (artwork title or artist name)."),
-    city: str | None = Query(None, description="Museum city (case-insensitive equality)."),
-    country: str | None = Query(None, description="Museum country (case-insensitive equality)."),
-    movement: str | None = Query(None, description="Artist movement (case-insensitive equality)."),
 ) -> MapResponse:
     parsed = _parse_bbox(bbox)
-    pairs = await map_repo.list_artworks_in_bbox(
-        session, bbox=parsed, q=q, city=city, country=country, movement=movement
-    )
+    pairs = await map_repo.list_artworks_in_bbox(session, bbox=parsed)
     return MapResponse(museums=[_to_result(m, aw) for m, aw in pairs])
-
-
-@router.get("/filters", response_model=MapFilters)
-async def map_filters(session: DbSession) -> MapFilters:
-    return MapFilters(**await map_repo.list_filter_options(session))
