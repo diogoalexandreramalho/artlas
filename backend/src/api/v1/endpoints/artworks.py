@@ -1,4 +1,6 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Query
 
 from api.v1.deps import DbSession, PaginationParams
 from core.exceptions import NotFoundError
@@ -20,6 +22,15 @@ async def list_artworks(session: DbSession, pagination: PaginationParams) -> Pag
         limit=pagination.limit,
         offset=pagination.offset,
     )
+
+
+# Declared before `/{slug}` so "random" isn't read as a slug.
+@router.get("/random", response_model=list[ArtworkRead])
+async def random_artworks(
+    session: DbSession, limit: Annotated[int, Query(ge=1, le=24)] = 12
+) -> list[ArtworkRead]:
+    items = await artwork_repo.random_artworks(session, limit=limit)
+    return [ArtworkRead.model_validate(a) for a in items]
 
 
 @router.get("/{slug}", response_model=ArtworkRead)
