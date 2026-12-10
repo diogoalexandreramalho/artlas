@@ -26,7 +26,7 @@ export function AuthSplit({ children }: { children: ReactNode }) {
       style={{
         display: 'grid',
         gridTemplateColumns: '1fr 1fr',
-        minHeight: 'calc(100vh - 73px)',
+        minHeight: 'calc(100vh - var(--nav-h))',
       }}
     >
       {/* Form column — centered 520px content with editorial padding. */}
