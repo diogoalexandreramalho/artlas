@@ -31,6 +31,48 @@ async def list_artworks(
     return items, total
 
 
+async def list_by_slugs(session: AsyncSession, slugs: list[str]) -> list[Artwork]:
+    """The artworks among `slugs` that exist; unknown slugs are skipped."""
+    stmt = select(Artwork).where(Artwork.slug.in_(slugs))
+    return list((await session.execute(stmt)).unique().scalars().all())
+
+
+async def list_by_artist_movement(
+    session: AsyncSession, *, per_movement: int
+) -> tuple[dict[str, list[Artwork]], dict[str, int]]:
+    """Works grouped by their artist's movement (lower-cased), oldest first.
+
+    Returns up to `per_movement` works per movement, plus each movement's full
+    count. One query: a window ranks works inside each movement.
+    """
+    key = func.lower(Artist.movement)
+    ranked = (
+        select(
+            Artwork.id.label("id"),
+            key.label("movement"),
+            func.row_number()
+            .over(partition_by=key, order_by=(Artwork.year.asc().nulls_last(), Artwork.id))
+            .label("rn"),
+            func.count().over(partition_by=key).label("total"),
+        )
+        .join(Artist, Artwork.artist_id == Artist.id)
+        .where(Artist.movement.is_not(None))
+        .subquery()
+    )
+    stmt = (
+        select(Artwork, ranked.c.movement, ranked.c.total)
+        .join(ranked, ranked.c.id == Artwork.id)
+        .where(ranked.c.rn <= per_movement)
+        .order_by(ranked.c.movement, ranked.c.rn)
+    )
+    works: dict[str, list[Artwork]] = {}
+    counts: dict[str, int] = {}
+    for artwork, movement, total in (await session.execute(stmt)).unique().all():
+        works.setdefault(movement, []).append(artwork)
+        counts[movement] = total
+    return works, counts
+
+
 async def random_artworks(session: AsyncSession, *, limit: int) -> list[Artwork]:
     """A random sample of artworks that have a picture (home page "salon wall").
 

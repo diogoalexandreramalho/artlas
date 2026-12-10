@@ -18,7 +18,7 @@ ARTISTS: list[dict[str, Any]] = [
         "birth_year": 1452,
         "death_year": 1519,
         "nationality": "Italian",
-        "movement": "Renaissance",
+        "movement": "High Renaissance",
     },
     {
         "wikidata_id": "Q5582",
@@ -90,7 +90,7 @@ ARTISTS: list[dict[str, Any]] = [
         "birth_year": 1445,
         "death_year": 1510,
         "nationality": "Italian",
-        "movement": "Renaissance",
+        "movement": "Early Renaissance",
     },
     {
         "wikidata_id": "Q5598",
@@ -122,7 +122,7 @@ ARTISTS: list[dict[str, Any]] = [
         "birth_year": 1475,
         "death_year": 1564,
         "nationality": "Italian",
-        "movement": "Renaissance",
+        "movement": "High Renaissance",
     },
     {
         "wikidata_id": "Q243149",

@@ -8,8 +8,11 @@ import { displayNameFromEmail } from '@/features/auth/displayName';
 import type { WishlistItem } from '@/features/wishlist/types';
 
 // The wordmark goes home and the heart goes to the wishlist, so the text nav
-// only lists places to explore. Movements joins here when its page lands.
-const NAV_ITEMS: { to: string; label: string }[] = [{ to: '/map', label: 'Map' }];
+// only lists places to explore.
+const NAV_ITEMS: { to: string; label: string }[] = [
+  { to: '/map', label: 'Map' },
+  { to: '/movements', label: 'Movements' },
+];
 
 /** Sticky top bar (DESIGN.md → Top nav): wordmark · Cal Sans nav · heart + avatar. */
 export function TopNav() {

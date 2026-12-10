@@ -64,6 +64,7 @@ docker compose up --build
 - **Layering**: endpoint → service → repository → model. Services commit; repositories don't.
 - **Frontend API**: always `request()` from `lib/api.ts` (attaches bearer, surfaces `ApiError`). Never raw `fetch`.
 - **Query keys**: `['resource', ...inputs]`.
+- **Movements**: the 15 movements (names, dates, blurbs) are editorial and live in `services/movement.py`, not the DB. Artists join by `artist.movement`, matched case-insensitively on the name — keep seed/ETL movement labels in that vocabulary (e.g. `High Renaissance`, not `Renaissance`).
 
 ## Adding an endpoint
 

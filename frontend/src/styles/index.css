@@ -332,6 +332,55 @@ body {
     }
   }
 
+  /* ── Movements: timeline cards + pill chips ─────────────────────────── */
+  .mv-card {
+    @apply cursor-pointer border-0 bg-transparent p-0;
+  }
+  .mv-card:hover .mv-card-label {
+    opacity: 0.7;
+  }
+  /* Preview of the movement's signature work, shown on hover. */
+  .mv-hover-thumb {
+    @apply pointer-events-none absolute left-0 z-10 overflow-hidden bg-line-2;
+    border-radius: 3px;
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.18),
+      0 2px 6px rgba(0, 0, 0, 0.08);
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity 0.18s ease,
+      transform 0.18s ease;
+  }
+  .mv-card:hover .mv-hover-thumb,
+  .mv-card:focus-visible .mv-hover-thumb {
+    opacity: 1;
+    transform: none;
+  }
+  .mv-hover-thumb img {
+    @apply block h-full w-full object-cover;
+  }
+  .mv-hover-caption {
+    @apply absolute inset-x-0 bottom-0 font-display text-meta text-white;
+    padding: 6px 10px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0));
+  }
+  .mv-chip {
+    @apply inline-flex cursor-pointer items-center rounded-pill border border-line bg-surface text-[13px] text-ink;
+    padding: 8px 14px;
+    transition: all 0.15s ease;
+  }
+  .mv-chip:hover {
+    @apply border-accent bg-accent text-on-accent;
+  }
+  .mv-chip:hover span {
+    @apply text-on-accent;
+  }
+  .mv-chip-sm {
+    @apply bg-transparent;
+    padding: 6px 12px;
+  }
+
   /* ── Museum / city row (DESIGN.md → Museum row) ───────────────────────── */
   .museum-list {
     @apply border-t border-line;
