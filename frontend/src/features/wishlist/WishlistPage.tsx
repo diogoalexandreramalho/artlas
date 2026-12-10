@@ -136,8 +136,8 @@ export function WishlistPage() {
               </Link>
             </div>
             <ul
-              className="grid gap-6"
-              style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}
+              className="grid items-start gap-12"
+              style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}
             >
               {g.works.map((w) => (
                 <ArtworkCard

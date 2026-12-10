@@ -131,9 +131,9 @@ export function MuseumDetailPage() {
         {data.artworks.length === 0 ? (
           <p className="mt-7 text-ink-3">No artworks catalogued here yet.</p>
         ) : (
-          <ul className="mt-7 grid grid-cols-4 gap-6">
+          <ul className="mt-7 grid grid-cols-4 items-start gap-12">
             {data.artworks.map((w) => (
-              <ArtworkCard key={w.id} artwork={w} showMuseum={false} />
+              <ArtworkCard key={w.id} artwork={w} />
             ))}
           </ul>
         )}

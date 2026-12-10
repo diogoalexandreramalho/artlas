@@ -93,7 +93,7 @@ export function ArtistDetailPage() {
         {works.length === 0 ? (
           <p className="mt-7 text-ink-3">No artworks indexed yet.</p>
         ) : (
-          <ul className="mt-7 grid grid-cols-4 gap-6">
+          <ul className="mt-7 grid grid-cols-4 items-start gap-12">
             {works.map((w) => (
               <ArtworkCard key={w.id} artwork={w} />
             ))}

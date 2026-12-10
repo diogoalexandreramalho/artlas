@@ -60,8 +60,8 @@ export function SearchResultsPage() {
       {data && data.artworks.length > 0 && (
         <Bucket title="Artworks" count={data.artworks.length}>
           <ul
-            className="grid gap-6"
-            style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}
+            className="grid items-start gap-12"
+            style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}
           >
             {data.artworks.map((w) => (
               <ArtworkCard key={w.id} artwork={w} />
