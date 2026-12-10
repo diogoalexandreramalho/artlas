@@ -1,11 +1,10 @@
 import { useEffect, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 
-import { request } from '@/lib/api';
 import { ArtworkCard } from '@/features/artwork/ArtworkCard';
 import { placeMovements } from '@/features/movements/timeline';
 import type { Movement } from '@/features/movements/types';
+import { useMovements } from '@/features/movements/useMovements';
 import type { Artwork } from '@/features/search/types';
 import { useWishlist } from '@/features/wishlist/useWishlist';
 
@@ -32,10 +31,7 @@ function scrollToMovement(slug: string) {
 
 export function MovementsPage() {
   const { hash } = useLocation();
-  const movements = useQuery<Movement[]>({
-    queryKey: ['movements'],
-    queryFn: () => request<Movement[]>('/movements', { auth: false }),
-  });
+  const movements = useMovements();
 
   const chrono = useMemo(
     () => [...(movements.data ?? [])].sort((a, b) => a.start_year - b.start_year),

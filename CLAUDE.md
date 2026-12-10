@@ -100,7 +100,6 @@ model → schema → repository → service → router → register in `api/v1/r
 ## Not yet built
 
 - Wikidata ETL upsert (stub only).
-- Real search (endpoint returns empty).
-- Artwork / artist / museum detail routes.
+- Artwork descriptions / medium / dimensions, artist bios and portraits, museum founding year and holdings (the design shows them; no columns yet).
 
 Update this file when a non-obvious convention or gotcha is introduced.

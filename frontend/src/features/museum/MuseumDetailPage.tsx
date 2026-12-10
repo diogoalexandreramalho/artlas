@@ -1,4 +1,4 @@
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import Map, { Marker } from 'react-map-gl/maplibre';
 
@@ -7,24 +7,11 @@ import { BackLink } from '@/components/BackLink';
 import { Icon } from '@/components/Icon';
 import { SectionHeader } from '@/components/sections';
 import { ArtworkCard } from '@/features/artwork/ArtworkCard';
+import { BASEMAP, MapCredit } from '@/features/map/basemap';
 import type { MuseumDetail } from '@/features/museum/types';
-
-const MINI_MAP_STYLE = {
-  version: 8 as const,
-  sources: {
-    osm: {
-      type: 'raster' as const,
-      tiles: ['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      tileSize: 256,
-      attribution: '&copy; OpenStreetMap contributors',
-    },
-  },
-  layers: [{ id: 'osm', type: 'raster' as const, source: 'osm' }],
-};
 
 export function MuseumDetailPage() {
   const { slug = '' } = useParams();
-  const navigate = useNavigate();
 
   // Route param is named `:slug` to match artist/artwork URL patterns, but
   // museums don't have a slug column today — the value here is a wikidata_id
@@ -52,34 +39,18 @@ export function MuseumDetailPage() {
           <div>
             <div className="eyebrow mb-3.5">Museum · {data.country ?? '—'}</div>
             <h1 className="display m-0" style={{ fontSize: 'clamp(48px, 6.4vw, 88px)' }}>
-              <span style={{ fontStyle: 'italic' }}>{data.name}</span>
+              {data.name}
             </h1>
             <div className="font-display mt-3.5 text-xl text-ink-2">
-              {data.city}
-              {data.country && `, ${data.country}`}
+              {[data.city, data.country].filter(Boolean).join(', ')}
             </div>
-            {data.latitude != null && data.longitude != null && (
-              <div className="mt-4 font-mono text-xs text-ink-3">
-                {data.latitude.toFixed(4)}° {data.latitude >= 0 ? 'N' : 'S'} ·{' '}
-                {Math.abs(data.longitude).toFixed(4)}° {data.longitude >= 0 ? 'E' : 'W'}
-              </div>
-            )}
 
             <div className="mt-6 flex gap-3">
-              <button
-                type="button"
-                onClick={() => navigate('/map')}
-                className="btn btn-primary"
-              >
+              <Link to={`/map?museum=${data.wikidata_id}`} className="btn btn-primary">
                 <Icon.map /> Open in map
-              </button>
+              </Link>
               {data.website && (
-                <a
-                  href={data.website}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn btn-ghost"
-                >
+                <a href={data.website} target="_blank" rel="noreferrer" className="btn btn-ghost">
                   <Icon.external /> Museum website
                 </a>
               )}
@@ -92,32 +63,31 @@ export function MuseumDetailPage() {
             style={{ height: 320 }}
           >
             {data.latitude != null && data.longitude != null && (
-              <Map
-                initialViewState={{
-                  longitude: data.longitude,
-                  latitude: data.latitude,
-                  zoom: 13,
-                }}
-                mapStyle={MINI_MAP_STYLE}
-                interactive={false}
-                attributionControl={false}
-                style={{ width: '100%', height: '100%' }}
-              >
-                <Marker
-                  longitude={data.longitude}
-                  latitude={data.latitude}
-                  anchor="center"
+              <>
+                <Map
+                  initialViewState={{
+                    longitude: data.longitude,
+                    latitude: data.latitude,
+                    zoom: 13,
+                  }}
+                  mapStyle={BASEMAP}
+                  interactive={false}
+                  attributionControl={false}
+                  style={{ width: '100%', height: '100%' }}
                 >
-                  <div
-                    className="rounded-full border-[3px] border-bg bg-accent"
-                    style={{
-                      width: 18,
-                      height: 18,
-                      boxShadow: '0 0 0 2px var(--accent)',
-                    }}
-                  />
-                </Marker>
-              </Map>
+                  <Marker longitude={data.longitude} latitude={data.latitude} anchor="center">
+                    <div
+                      className="rounded-full border-[3px] border-bg bg-accent"
+                      style={{
+                        width: 18,
+                        height: 18,
+                        boxShadow: '0 0 0 2px var(--accent)',
+                      }}
+                    />
+                  </Marker>
+                </Map>
+                <MapCredit className="absolute bottom-1 left-2" />
+              </>
             )}
           </div>
         </div>
@@ -131,7 +101,7 @@ export function MuseumDetailPage() {
         {data.artworks.length === 0 ? (
           <p className="mt-7 text-ink-3">No artworks catalogued here yet.</p>
         ) : (
-          <ul className="mt-7 grid grid-cols-4 items-start gap-12">
+          <ul className="m-0 mt-10 grid grid-cols-4 items-start gap-12 p-0">
             {data.artworks.map((w) => (
               <ArtworkCard key={w.id} artwork={w} />
             ))}
