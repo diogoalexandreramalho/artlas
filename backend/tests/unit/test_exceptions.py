@@ -16,7 +16,7 @@ from core.exceptions import (
 
 def _make_request() -> Request:
     scope = {"type": "http", "method": "GET", "path": "/", "headers": []}
-    return Request(scope)  # type: ignore[arg-type]
+    return Request(scope)
 
 
 def test_subclass_status_and_code_values() -> None:
@@ -54,7 +54,7 @@ async def test_handler_returns_expected_shape(
 ) -> None:
     response = await _app_exception_handler(_make_request(), exc_cls("boom", details={"k": "v"}))
     assert response.status_code == expected_status
-    body = json.loads(response.body)
+    body = json.loads(bytes(response.body))
     assert body == {"code": expected_code, "message": "boom", "details": {"k": "v"}}
     assert "www-authenticate" not in {k.lower() for k in response.headers}
 
@@ -62,6 +62,6 @@ async def test_handler_returns_expected_shape(
 async def test_handler_sets_www_authenticate_on_unauthorized() -> None:
     response = await _app_exception_handler(_make_request(), UnauthorizedError("nope"))
     assert response.status_code == 401
-    body = json.loads(response.body)
+    body = json.loads(bytes(response.body))
     assert body == {"code": "unauthorized", "message": "nope", "details": None}
     assert response.headers.get("www-authenticate") == "Bearer"

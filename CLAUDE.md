@@ -44,12 +44,14 @@ PYTHONPATH=src uv run python -m etl.seed              # seed dev data (idempoten
 uv run uvicorn main:app --reload --app-dir src
 uv run pytest
 uv run ruff check .
+uv run ruff format .
+uv run mypy src tests
 
 # Frontend
 cd frontend && npm install
 npm run dev
 npm run typecheck
-npm run test
+npm test -- --run                                   # watch mode without --run
 
 # Full stack
 docker compose up --build
@@ -84,14 +86,15 @@ model → schema → repository → service → router → register in `api/v1/r
   ## Notes
   - follow-ups / gaps (omit if none)
   ```
-- **Pre-commit**: `pre-commit install` once per clone. Runs ruff, backend unit tests, frontend typecheck on staged files. CI (`.github/workflows/ci.yml`) runs ruff, migrations against Postgres, `pytest tests/unit`, frontend typecheck + build on every PR. Node version lives in `/.nvmrc`; keep `NODE_VERSION` in `frontend/netlify.toml` in sync. Install with `uv tool install pre-commit` or `pipx install pre-commit`.
+- **Pre-commit**: `pre-commit install` once per clone. Runs ruff check + format, backend unit tests, frontend typecheck on staged files. Keep the ruff hook `rev` in sync with ruff in `backend/uv.lock`. CI (`.github/workflows/ci.yml`) runs ruff check + format, strict mypy, migrations against Postgres, `pytest tests/unit`, and frontend typecheck + tests + build on every PR. Node version lives in `/.nvmrc`; keep `NODE_VERSION` in `frontend/netlify.toml` in sync. Install with `uv tool install pre-commit` or `pipx install pre-commit`.
 - **No direct pushes to `main`**. Open a PR even for one-line fixes — the diff is the record.
 - **Skill**: invoke `/open-pr` to commit (if needed), push, and open a PR following the conventions above.
 
 ## Tests
 
 - Unit tests for pure functions live in `backend/tests/unit/`. Run with `cd backend && uv run pytest tests/unit`.
-- Integration tests + frontend tests will land in a follow-up; `tests/test_auth.py` is a known-broken placeholder for now.
+- Frontend tests (Vitest + Testing Library) sit next to the component: `src/components/SmartImg.test.tsx`.
+- Integration tests will land in a follow-up; `tests/test_auth.py` is a known-broken placeholder for now.
 
 ## Not yet built
 

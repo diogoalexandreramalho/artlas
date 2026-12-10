@@ -9,9 +9,7 @@ router = APIRouter(prefix="/wishlist", tags=["wishlist"])
 
 
 @router.get("", response_model=list[WishlistItemRead])
-async def list_wishlist(
-    session: DbSession, current_user: CurrentUser
-) -> list[WishlistItemRead]:
+async def list_wishlist(session: DbSession, current_user: CurrentUser) -> list[WishlistItemRead]:
     items = await wishlist_repo.list_for_user(session, current_user.id)
     return [WishlistItemRead.model_validate(i) for i in items]
 
@@ -35,9 +33,7 @@ async def add_to_wishlist(
 async def remove_from_wishlist(
     artwork_id: int, session: DbSession, current_user: CurrentUser
 ) -> None:
-    removed = await wishlist_repo.remove(
-        session, user_id=current_user.id, artwork_id=artwork_id
-    )
+    removed = await wishlist_repo.remove(session, user_id=current_user.id, artwork_id=artwork_id)
     if not removed:
         raise NotFoundError("Wishlist item not found.")
     await session.commit()

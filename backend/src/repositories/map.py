@@ -32,9 +32,7 @@ async def list_artworks_in_bbox(
     # Predicate applied to the (Artwork JOIN Artist) row stream.
     artwork_predicate: list[ColumnElement[bool]] = []
     if q:
-        artwork_predicate.append(
-            or_(Artwork.title.op("%>")(q), Artist.name.op("%>")(q))
-        )
+        artwork_predicate.append(or_(Artwork.title.op("%>")(q), Artist.name.op("%>")(q)))
     if movement:
         artwork_predicate.append(func.lower(Artist.movement) == movement.lower())
 
@@ -88,10 +86,7 @@ async def list_artworks_in_bbox(
 async def list_filter_options(session: AsyncSession) -> dict[str, list[str]]:
     """Distinct values for the map's filter dropdowns. Cheap at MVP scale."""
     cities_stmt = (
-        select(Museum.city)
-        .where(Museum.city.is_not(None))
-        .distinct()
-        .order_by(Museum.city)
+        select(Museum.city).where(Museum.city.is_not(None)).distinct().order_by(Museum.city)
     )
     countries_stmt = (
         select(Museum.country)
@@ -110,7 +105,8 @@ async def list_filter_options(session: AsyncSession) -> dict[str, list[str]]:
     countries = (await session.execute(countries_stmt)).scalars().all()
     movements = (await session.execute(movements_stmt)).scalars().all()
     return {
-        "cities": list(cities),
-        "countries": list(countries),
-        "movements": list(movements),
+        # The queries already exclude NULLs; the comprehensions narrow the type.
+        "cities": [c for c in cities if c is not None],
+        "countries": [c for c in countries if c is not None],
+        "movements": [m for m in movements if m is not None],
     }

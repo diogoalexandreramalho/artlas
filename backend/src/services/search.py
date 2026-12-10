@@ -9,9 +9,7 @@ from schemas.museum import MuseumRead
 from schemas.search import SearchResults
 
 
-async def search_all(
-    session: AsyncSession, *, query: str, limit_per_type: int
-) -> SearchResults:
+async def search_all(session: AsyncSession, *, query: str, limit_per_type: int) -> SearchResults:
     """Mixed-bucket trigram search.
 
     Each bucket runs an independent pg_trgm `%` query with a `similarity(...)`

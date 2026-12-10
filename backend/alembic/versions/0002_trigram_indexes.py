@@ -7,6 +7,7 @@ Create Date: 2026-04-25
 Adds GIN trigram indexes on the three primary text columns hit by `/search`.
 `pg_trgm` is already enabled in 0001.
 """
+
 from collections.abc import Sequence
 
 from alembic import op

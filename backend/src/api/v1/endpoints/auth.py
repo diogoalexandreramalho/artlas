@@ -14,9 +14,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
 async def register(payload: RegisterRequest, session: DbSession) -> UserRead:
-    user = await auth_service.register_user(
-        session, email=payload.email, password=payload.password
-    )
+    user = await auth_service.register_user(session, email=payload.email, password=payload.password)
     return UserRead.model_validate(user)
 
 

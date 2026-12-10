@@ -21,6 +21,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.logging import configure_logging, get_logger
+from db.base import Base
 from db.session import SessionLocal
 from etl.seed_data import ARTISTS, ARTWORKS, MUSEUMS
 from models.artist import Artist
@@ -38,7 +39,7 @@ def _slugify(value: str) -> str:
 
 async def _upsert(
     session: AsyncSession,
-    model: type,
+    model: type[Base],
     rows: list[dict[str, Any]],
     *,
     conflict_col: str = "wikidata_id",
@@ -102,8 +103,10 @@ async def seed(*, reset: bool = False) -> None:
         await _upsert(session, Artist, [_artist_row(dict(a)) for a in ARTISTS])
         await _upsert(session, Museum, [_museum_row(dict(m)) for m in MUSEUMS])
 
-        artist_ids = dict((await session.execute(select(Artist.wikidata_id, Artist.id))).all())
-        museum_ids = dict((await session.execute(select(Museum.wikidata_id, Museum.id))).all())
+        artist_rows = (await session.execute(select(Artist.wikidata_id, Artist.id))).all()
+        museum_rows = (await session.execute(select(Museum.wikidata_id, Museum.id))).all()
+        artist_ids: dict[str, int] = {wid: pk for wid, pk in artist_rows}
+        museum_ids: dict[str, int] = {wid: pk for wid, pk in museum_rows}
 
         artwork_rows = [_artwork_row(a, artist_ids, museum_ids) for a in ARTWORKS]
         await _upsert(session, Artwork, artwork_rows)

@@ -36,10 +36,5 @@ async def list_museums(
 
 async def search_museums(session: AsyncSession, *, q: str, limit: int) -> list[Museum]:
     score = func.word_similarity(q, Museum.name)
-    stmt = (
-        select(Museum)
-        .where(Museum.name.op("%>")(q))
-        .order_by(score.desc())
-        .limit(limit)
-    )
+    stmt = select(Museum).where(Museum.name.op("%>")(q)).order_by(score.desc()).limit(limit)
     return list((await session.execute(stmt)).scalars().all())
