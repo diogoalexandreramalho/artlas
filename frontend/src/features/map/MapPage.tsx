@@ -9,7 +9,7 @@ import { ApiError, request } from '@/lib/api';
 import { Icon } from '@/components/Icon';
 import { SmartImg } from '@/components/SmartImg';
 import { useAuth } from '@/features/auth/AuthContext';
-import { COUNTRY_FILL_STYLE } from '@/features/map/mapStyle';
+import { countryFillStyle } from '@/features/map/mapStyle';
 import type {
   MapArtwork,
   MapFilters,
@@ -25,6 +25,7 @@ type FilterKey = (typeof FILTER_KEYS)[number];
 export function MapPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const mapRef = useRef<MapRef>(null);
+  const mapStyle = useMemo(countryFillStyle, []);
   const [bbox, setBbox] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
@@ -99,7 +100,7 @@ export function MapPage() {
       <Map
         ref={mapRef}
         initialViewState={INITIAL_VIEW}
-        mapStyle={COUNTRY_FILL_STYLE}
+        mapStyle={mapStyle}
         attributionControl={false}
         style={{ position: 'absolute', inset: 0 }}
         onLoad={updateBbox}
