@@ -84,7 +84,7 @@ model → schema → repository → service → router → register in `api/v1/r
   ## Notes
   - follow-ups / gaps (omit if none)
   ```
-- **Pre-commit**: `pre-commit install` once per clone. Runs ruff, backend unit tests, frontend typecheck on staged files. Install with `uv tool install pre-commit` or `pipx install pre-commit`.
+- **Pre-commit**: `pre-commit install` once per clone. Runs ruff, backend unit tests, frontend typecheck on staged files. CI (`.github/workflows/ci.yml`) runs ruff, migrations against Postgres, `pytest tests/unit`, frontend typecheck + build on every PR. Node version lives in `/.nvmrc`; keep `NODE_VERSION` in `frontend/netlify.toml` in sync. Install with `uv tool install pre-commit` or `pipx install pre-commit`.
 - **No direct pushes to `main`**. Open a PR even for one-line fixes — the diff is the record.
 - **Skill**: invoke `/open-pr` to commit (if needed), push, and open a PR following the conventions above.
 
@@ -98,6 +98,5 @@ model → schema → repository → service → router → register in `api/v1/r
 - Wikidata ETL upsert (stub only).
 - Real search (endpoint returns empty).
 - Artwork / artist / museum detail routes.
-- CI.
 
 Update this file when a non-obvious convention or gotcha is introduced.
