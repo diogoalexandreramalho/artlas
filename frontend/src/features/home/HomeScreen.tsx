@@ -123,7 +123,7 @@ export function HomeScreen() {
       {/* Curator's picks */}
       <section className="pb-20">
         <SectionHeader eyebrow="Curator's picks" title="Worth crossing a city for" />
-        <ul className="mt-7 grid grid-cols-4 gap-7">
+        <ul className="mt-7 grid grid-cols-4 items-start gap-12">
           {pickItems.map((w) => (
             <ArtworkCard key={w.id} artwork={w} />
           ))}

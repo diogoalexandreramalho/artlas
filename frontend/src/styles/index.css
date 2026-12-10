@@ -185,6 +185,223 @@ body {
     right: 14px;
   }
 
+  /* ── Framed artwork tile (DESIGN.md → ArtworkTile) ──────────────────────
+     The work hung in a real frame: gilt / carved use border-image slices of
+     /frames/*.webp (centres cleared — only the edges are ever painted);
+     black is plain CSS. `--fw` is the frame width, used by the sheen. */
+  .art-tile {
+    @apply relative block w-full cursor-pointer shadow-hang;
+    box-sizing: border-box;
+    break-inside: avoid;
+    border-style: solid;
+    transition:
+      transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.35s ease;
+  }
+  .art-tile::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--fw, 14px));
+    pointer-events: none;
+    background: linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0) 22%,
+      rgba(0, 0, 0, 0.12) 40%,
+      rgba(255, 255, 255, 0.18) 58%,
+      rgba(0, 0, 0, 0.14) 78%,
+      rgba(255, 255, 255, 0.1) 100%
+    );
+    mix-blend-mode: overlay;
+  }
+  .art-tile:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 26px 36px -12px rgba(0, 0, 0, 0.55),
+      0 6px 10px rgba(0, 0, 0, 0.22);
+  }
+  .art-tile-lip {
+    position: relative;
+    border-style: solid;
+    border-width: 0;
+  }
+  .art-tile-inner {
+    @apply relative overflow-hidden bg-bg;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+  }
+  .art-tile-inner img {
+    @apply block h-auto w-full;
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  /* SmartImg's fallback card (no image) keeps the 4:5 picture shape. */
+  .art-tile-inner > div:first-child {
+    aspect-ratio: 4 / 5;
+  }
+  .art-tile:hover .art-tile-inner img {
+    transform: scale(1.04);
+  }
+
+  .frame-gilt {
+    --fw: 34px;
+    border-width: 34px;
+    border-image: url('/frames/gilt.webp') 68 60 70 73 stretch;
+    background: #8a6a2a;
+  }
+  .frame-carved {
+    --fw: 42px;
+    border-width: 42px;
+    border-image: url('/frames/carved.webp') 88 stretch;
+    background: #2a2118;
+  }
+  .frame-gilt::before,
+  .frame-carved::before {
+    display: none;
+  }
+  .frame-black {
+    --fw: 7px;
+    border-width: 7px;
+    border-color: #3a3a3a #151515 #080808 #2c2c2c;
+    background: #141414;
+  }
+  .frame-black::before {
+    opacity: 0.4;
+  }
+
+  .art-tile-shade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      to top,
+      rgba(0, 0, 0, 0.75) 0%,
+      rgba(0, 0, 0, 0.3) 45%,
+      rgba(0, 0, 0, 0) 75%
+    );
+  }
+  .art-tile .heart-btn {
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .art-tile:hover .heart-btn,
+  .art-tile .heart-btn.active,
+  .art-tile .heart-btn:focus-visible {
+    opacity: 1;
+  }
+  .art-tile-caption {
+    @apply pointer-events-none absolute bottom-3 left-3 right-3 flex flex-col gap-1 text-white;
+  }
+  .art-tile-title {
+    @apply font-display text-tile-title text-white;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .art-tile-meta {
+    @apply truncate text-caption uppercase text-white;
+  }
+  .art-tile-static,
+  .art-tile-static:hover {
+    @apply cursor-default shadow-hang;
+    transform: none;
+  }
+  .art-tile-static:hover .art-tile-inner img {
+    transform: none;
+  }
+
+  /* ── Museum / city row (DESIGN.md → Museum row) ───────────────────────── */
+  .museum-list {
+    @apply border-t border-line;
+  }
+  .museum-row {
+    @apply flex cursor-pointer items-center gap-3 border-b border-line text-ink transition-colors;
+    padding: 14px 8px;
+  }
+  .museum-row:hover {
+    @apply bg-row-hover;
+  }
+  .museum-row-name {
+    @apply font-body text-row-title font-semibold;
+  }
+  .museum-row-meta {
+    @apply flex-1 text-meta text-ink-3;
+  }
+  .museum-row-count {
+    @apply text-meta text-ink-2;
+  }
+  .museum-row svg {
+    @apply self-center text-ink-3 transition-colors;
+  }
+  .museum-row:hover svg {
+    @apply text-accent;
+  }
+
+  /* ── City card (DESIGN.md → City card) ────────────────────────────────── */
+  .city-card {
+    @apply block cursor-pointer;
+  }
+  .city-card-img {
+    @apply overflow-hidden rounded-md bg-bg;
+    aspect-ratio: 3 / 2;
+  }
+  .city-card-img img {
+    @apply block h-full w-full object-cover;
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .city-card:hover .city-card-img img {
+    transform: scale(1.04);
+  }
+  .city-card svg {
+    @apply text-ink-3;
+    transition:
+      color 0.2s,
+      transform 0.2s;
+  }
+  .city-card:hover svg {
+    @apply text-accent;
+    transform: translateX(3px);
+  }
+
+  /* ── Tooltip: <button class="tip" data-tip="Saved artworks"> ──────────── */
+  .tip {
+    position: relative;
+  }
+  .tip::after,
+  .tip::before {
+    position: absolute;
+    left: 50%;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(2px);
+    transition:
+      opacity 0.15s ease,
+      transform 0.15s ease;
+    z-index: 100;
+  }
+  .tip::after {
+    @apply rounded-[6px] bg-ink font-body text-surface;
+    content: attr(data-tip);
+    bottom: calc(100% + 8px);
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    padding: 6px 10px;
+    white-space: nowrap;
+  }
+  .tip::before {
+    content: '';
+    bottom: calc(100% + 2px);
+    border: 4px solid transparent;
+    border-top-color: var(--ink);
+  }
+  .tip:hover::after,
+  .tip:hover::before,
+  .tip:focus-visible::after,
+  .tip:focus-visible::before {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
   /* Wall-label spec list used on detail pages. */
   .speclist {
     display: grid;

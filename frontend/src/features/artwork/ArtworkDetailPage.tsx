@@ -5,8 +5,8 @@ import { ApiError, request } from '@/lib/api';
 import { BackLink } from '@/components/BackLink';
 import { Icon } from '@/components/Icon';
 import { SectionHeader } from '@/components/sections';
-import { SmartImg } from '@/components/SmartImg';
 import { ArtworkCard } from '@/features/artwork/ArtworkCard';
+import { ArtworkFrame } from '@/features/artwork/ArtworkTile';
 import type { Artwork } from '@/features/search/types';
 import type { ArtistDetail } from '@/features/artist/types';
 import { WishlistButton } from '@/features/wishlist/WishlistButton';
@@ -49,24 +49,7 @@ export function ArtworkDetailPage() {
       <section className="grid gap-16 pb-15 pt-8" style={{ gridTemplateColumns: '1.2fr 1fr' }}>
         {/* Framed artwork */}
         <div>
-          <div className="artwork-frame relative" style={{ padding: '20px 20px 80px' }}>
-            <div className="img-wrap" style={{ aspectRatio: 'auto', minHeight: 480 }}>
-              <SmartImg
-                src={w.image_url}
-                alt={w.title}
-                title={w.title}
-                subtitle={w.artist.name}
-                loading="eager"
-                style={{ width: '100%', height: 'auto', objectFit: 'contain' }}
-              />
-            </div>
-            <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between">
-              <div className="text-[11px] uppercase tracking-[0.08em] text-ink-3">
-                Plate · {w.wikidata_id}
-              </div>
-              <div className="font-mono text-[11px] text-ink-3">{capitalize(w.kind)}</div>
-            </div>
-          </div>
+          <ArtworkFrame artwork={w} isStatic loading="eager" />
         </div>
 
         {/* Info column */}
@@ -188,7 +171,7 @@ export function ArtworkDetailPage() {
             link="See all"
             to={`/artists/${w.artist.slug}`}
           />
-          <ul className="mt-7 grid grid-cols-4 gap-6">
+          <ul className="mt-7 grid grid-cols-4 items-start gap-12">
             {more.map((a) => (
               <ArtworkCard key={a.id} artwork={a} />
             ))}

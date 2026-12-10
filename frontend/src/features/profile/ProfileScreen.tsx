@@ -94,7 +94,7 @@ export function ProfileScreen() {
             </p>
           </div>
         ) : (
-          <ul className="mt-7 grid grid-cols-4 gap-6">
+          <ul className="mt-7 grid grid-cols-4 items-start gap-12">
             {recent.map((w) => (
               <ArtworkCard key={w.id} artwork={w} />
             ))}
